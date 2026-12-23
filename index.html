@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>طقس التخلّي</title>
+<meta name="claude:search" content="صفحة تأملية تكتب فيها كلمة ثم تشاهدها تحترق أو تتفتت على شاشة ليلية. طقس رمزي للتخلي والتفريغ.">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Tajawal:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#e9e6f0;--ink:#241f3a;--soft:#5d5776;--line:#a9a2c0;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#17132b;--ink:#f1ecfa;--soft:#aaa2c6;--line:#4d456f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#17132b;--ink:#f1ecfa;--soft:#aaa2c6;--line:#4d456f;color-scheme:dark}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Tajawal,Tahoma,sans-serif;display:flex;flex-direction:column}
+main{flex:1;position:relative;min-height:220px}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:700 1.7rem/1.9 Amiri,serif;pointer-events:none}
+footer{padding:16px;text-align:center;width:100%;max-width:420px;margin:auto;box-sizing:border-box}
+input{width:100%;box-sizing:border-box;background:none;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:1.3rem Tajawal,sans-serif;text-align:center;padding:10px}
+.row{display:flex;gap:10px;margin:14px 0}
+button{flex:1;padding:12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--ink);font:500 1rem Tajawal,sans-serif;cursor:pointer}
+button:disabled{opacity:.4}
+:focus-visible{outline:2px solid #e8833a;outline-offset:2px}
+small{color:var(--soft)}
+</style>
+</head>
+<body>
+<main><canvas id="c" aria-hidden="true"></canvas><div id="msg" aria-live="polite">اكتبي ما تودّين تركه</div></main>
+<footer>
+<input id="w" maxlength="30" placeholder="كلمة واحدة" aria-label="الكلمة" autocomplete="off">
+<div class="row"><button id="burn">أحرقيها</button><button id="crumble">فتّتيها</button><button id="water">اغسليها</button></div>
+<small>كلمتك لا تُحفظ ولا تُرسل</small>
+</footer>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),w=document.getElementById('w'),msg=document.getElementById('msg'),btns=document.querySelectorAll('button');
+let W,H,run=false;
+function size(){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;W=r.width;H=r.height;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+const ink=()=>getComputedStyle(document.body).color;
+function draw(t){x.clearRect(0,0,W,H);x.fillStyle=ink();x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+let s=96;do{x.font=`700 ${s}px Amiri,serif`;s-=4}while(x.measureText(t).width>W-32&&s>20);x.fillText(t,W/2,H/2)}
+w.oninput=()=>{if(run)return;size();msg.textContent=w.value?'':'اكتبي ما تودّين تركه';draw(w.value)};
+function go(mode){const t=w.value.trim();if(!t||run){w.focus();return}
+run=true;btns.forEach(b=>b.disabled=true);w.value='';w.blur();msg.textContent='';size();draw(t);
+const d=c.width/W,img=x.getImageData(0,0,c.width,c.height).data,p=[],color=ink();let top=H,bot=0;
+for(let y=0;y<H;y+=2.5)for(let i=0;i<W;i+=2.5){if(img[((y*d|0)*c.width+(i*d|0))*4+3]>120){p.push({x:i,y,vx:0,vy:0,a:1,n:Math.random(),on:0});top=Math.min(top,y);bot=Math.max(bot,y)}}
+const start=performance.now();let last=start;
+(function frame(now){const k=Math.min((now-last)/16.7,3)||1,e=(now-start)/1000;last=now;x.clearRect(0,0,W,H);let alive=0;
+for(const q of p){if(q.a<=0)continue;alive++;
+const h=(bot-q.y)/(bot-top||1);
+if(!q.on&&e>.8+(mode=='burn'?h*2.6+q.n*.5:mode=='water'?(1-h)*2.4+Math.sin(q.x/25)*.25+.25:(1-h)*1.5+q.n*1.4))q.on=now;
+let col=color,r=2.8;
+if(q.on){const age=(now-q.on)/1000;
+if(mode=='burn'){q.vx+=(Math.random()-.5)*.25*k;q.vy-=.04*k;q.a-=(.006+q.n*.01)*k;
+col=age<.25?'#ffd36b':age<.7?'#e8622a':'#8a8592';r=age<.7?3.2:2}
+else if(mode=='water'){q.vy+=(.015+q.n*.025)*k;q.x+=Math.sin(age*4+q.y/14)*.7*k;q.a-=(.004+q.n*.006)*k;col=q.n<.5?'#4aa8d8':'#7cc8e8';r=3.4}
+else{q.vy+=.12*k;q.vx+=(q.n-.5)*.04*k;if(q.y>H-6-q.n*14){q.y=H-6-q.n*14;q.vy=0;q.vx*=.8;q.a-=.012*k}}
+q.x+=q.vx*k;q.y+=q.vy*k;if(q.y<-5)q.a=0}
+x.globalAlpha=Math.max(q.a,0);x.fillStyle=col;x.fillRect(q.x,q.y,r,r)}
+x.globalAlpha=1;
+if(alive)requestAnimationFrame(frame);else{run=false;btns.forEach(b=>b.disabled=false);msg.textContent='خذي نفسًا عميقًا. تركتِ لها مساحة أن تمضي.'}})(start)}
+document.getElementById('burn').onclick=()=>document.fonts.ready.then(()=>go('burn'));
+document.getElementById('water').onclick=()=>document.fonts.ready.then(()=>go('water'));
+document.getElementById('crumble').onclick=()=>document.fonts.ready.then(()=>go('crumble'));
+document.fonts.load('700 40px Amiri','ا').catch(()=>{});
+</script>
+</body>
+</html>
