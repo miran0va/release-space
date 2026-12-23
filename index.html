@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مساحة التحرير الرمزي</title>
+  <style>
+    :root {
+      --bg: #0d0f17;
+      --card: #151926;
+      --text: #eef1f8;
+      --muted: #9aa3b8;
+      --accent: #c9a96e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at top, #1b2136, var(--bg) 65%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 20px;
+    }
+    .box {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 600; }
+    p { margin: 0 0 18px; color: var(--muted); font-size: 0.92rem; line-height: 1.6; }
+    .stage {
+      position: relative;
+      min-height: 150px;
+      border-radius: 14px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.06);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      margin-bottom: 16px;
+      padding: 16px;
+    }
+    textarea {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 1.35rem;
+      text-align: center;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+    .word-view {
+      font-size: 1.8rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      transition: all 1.8s ease;
+    }
+    .burn {
+      color: #ff9d42;
+      text-shadow: 0 0 24px rgba(255, 110, 30, 0.9), 0 -18px 36px rgba(255, 60, 0, 0.6);
+      filter: blur(6px) brightness(1.6);
+      transform: translateY(-18px) scale(1.06);
+      opacity: 0;
+    }
+    .dissolve {
+      letter-spacing: 0.9em;
+      filter: blur(12px);
+      transform: scale(1.18);
+      opacity: 0;
+    }
+    .water {
+      -webkit-mask-image: linear-gradient(to left, transparent 100%, #000 100%);
+      mask-image: linear-gradient(to left, transparent 100%, #000 100%);
+      animation: wipe 2.2s forwards ease-in-out;
+    }
+    @keyframes wipe {
+      0%   { opacity: 1; filter: blur(0); transform: translateX(0); }
+      60%  { opacity: 0.55; filter: blur(3px); transform: translateX(-10px); }
+      100% { opacity: 0; filter: blur(8px); transform: translateX(-26px); }
+    }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    button {
+      flex: 1 1 30%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: var(--text);
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #14120d;
+      border: none;
+      font-weight: 600;
+      flex: 1 1 100%;
+    }
+    .note { text-align: center; font-size: 0.85rem; color: var(--muted); min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>مساحة تفريغ رمزي</h1>
+    <p>اكتبي الكلمة أو الفكرة التي تودين تركها، ثم اختاري طريقة التحويل. لا يتم حفظ أي نص.</p>
+
+    <div class="stage" id="stage">
+      <textarea id="input" rows="2" maxlength="80" placeholder="اكتبي كلمة هنا..."></textarea>
+      <div id="animText" class="word-view" style="display:none;"></div>
+    </div>
+
+    <div class="controls">
+      <button type="button" data-mode="burn">احتراق</button>
+      <button type="button" data-mode="dissolve">تفكك</button>
+      <button type="button" data-mode="water">مسح بالماء</button>
+      <button type="button" class="primary" id="releaseBtn">تحرير</button>
+    </div>
+    <div class="note" id="note"></div>
+  </div>
+
+  <script>
+    let mode = "burn";
+    const input = document.getElementById("input");
+    const animText = document.getElementById("animText");
+    const note = document.getElementById("note");
+    const releaseBtn = document.getElementById("releaseBtn");
+
+    document.querySelectorAll("[data-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        mode = btn.dataset.mode;
+        document.querySelectorAll("[data-mode]").forEach(b => b.style.outline = "none");
+        btn.style.outline = "2px solid var(--accent)";
+      });
+    });
+
+    releaseBtn.addEventListener("click", () => {
+      const val = input.value.trim();
+      if (!val) return;
+      input.style.display = "none";
+      animText.className = "word-view";
+      animText.textContent = val;
+      animText.style.display = "block";
+      note.textContent = "جاري التحويل...";
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          animText.classList.add(mode);
+        });
+      });
+
+      setTimeout(() => {
+        note.textContent = "اكتمل التحرير. خذي نفسًا هادئًا.";
+        setTimeout(() => {
+          input.value = "";
+          animText.style.display = "none";
+          input.style.display = "block";
+          note.textContent = "";
+        }, 1600);
+      }, 2200);
+    });
+  </script>
+</body>
+</html>
